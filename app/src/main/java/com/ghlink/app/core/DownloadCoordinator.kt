@@ -106,7 +106,7 @@ class DownloadCoordinator(
             is LinkParser.LinkType.DirectDownload -> {
                 downloadUrl = type.url
                 fileName = type.fileName
-                lastMeta = LastMeta(type.url, fileName, null, null, null, 0)
+                lastMeta = LastMeta(type.url, fileName, type.owner, type.repo, type.tag, 0)
             }
             is LinkParser.LinkType.RawFile -> {
                 downloadUrl = type.url

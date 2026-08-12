@@ -259,21 +259,77 @@ private fun RecordsContent(
     onDelete: (DownloadRecord) -> Unit,
     onCheckLatest: (DownloadRecord) -> Unit
 ) {
-    if (records.isEmpty()) {
-        EmptyHint(pal, "还没有收藏", "下载过的文件会自动收藏，可随时重新下载")
-    } else {
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+    var query by remember { mutableStateOf("") }
+    val filtered = remember(records, query) {
+        if (query.isBlank()) records
+        else records.filter { r ->
+            r.fileName.contains(query, ignoreCase = true) ||
+                (r.owner?.contains(query, ignoreCase = true) == true) ||
+                (r.repo?.contains(query, ignoreCase = true) == true) ||
+                (r.tag?.contains(query, ignoreCase = true) == true)
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        // 搜索框
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            items(records.size) { i ->
-                RecordCard(
-                    pal = pal, record = records[i],
-                    onRedownload = { onRedownload(records[i]) },
-                    onDelete = { onDelete(records[i]) },
-                    onCheckLatest = { onCheckLatest(records[i]) }
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(46.dp),
+                placeholder = { Text("搜索文件名 / 仓库 / 版本…", color = pal.textSecondary) },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = pal.accent,
+                    unfocusedBorderColor = pal.border,
+                    cursorColor = pal.accent,
+                    focusedTextColor = pal.textPrimary,
+                    unfocusedTextColor = pal.textPrimary
+                ),
+                textStyle = MaterialTheme.typography.bodyMedium
+            )
+            if (query.isNotBlank()) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "清空",
+                    color = pal.accent,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { query = "" }
+                        .padding(8.dp)
                 )
+            }
+        }
+
+        if (filtered.isEmpty()) {
+            if (records.isEmpty()) {
+                EmptyHint(pal, "还没有收藏", "下载过的文件会自动收藏，可随时重新下载")
+            } else {
+                EmptyHint(pal, "没有匹配结果", "换个关键词试试")
+            }
+        } else {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(filtered.size) { i ->
+                    RecordCard(
+                        pal = pal, record = filtered[i],
+                        onRedownload = { onRedownload(filtered[i]) },
+                        onDelete = { onDelete(filtered[i]) },
+                        onCheckLatest = { onCheckLatest(filtered[i]) }
+                    )
+                }
             }
         }
     }

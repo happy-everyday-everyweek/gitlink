@@ -7,7 +7,13 @@ object LinkParser {
 
     sealed class LinkType {
         /** 直接的下载链接，例如 releases/download/tag/file.apk 或 raw 文件 */
-        data class DirectDownload(val url: String, val fileName: String) : LinkType()
+        data class DirectDownload(
+            val url: String,
+            val fileName: String,
+            val owner: String? = null,
+            val repo: String? = null,
+            val tag: String? = null
+        ) : LinkType()
 
         /** 仓库主页 / release 页面，需要查询 API 找资产 */
         data class ReleasePage(
@@ -75,7 +81,13 @@ object LinkParser {
                 val dlMatch = Regex("releases/download/([^/]+)/(.+)$").find(rest)
                 if (dlMatch != null) {
                     val fileName = dlMatch.groupValues[2].substringAfterLast('/')
-                    return LinkType.DirectDownload(u, fileName)
+                    return LinkType.DirectDownload(
+                        url = u,
+                        fileName = fileName,
+                        owner = owner,
+                        repo = repo,
+                        tag = dlMatch.groupValues[1]
+                    )
                 }
                 val tagMatch = Regex("releases/tag/(.+)$").find(rest)
                 if (tagMatch != null) {
